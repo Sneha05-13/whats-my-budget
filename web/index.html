@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="WhatsMyBudget - Personal Finance & Fixed Bill Tracker">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="WhatsMyBudget">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>WhatsMyBudget</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #F6F3EC;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #wb-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #F6F3EC;
+      color: #202923;
+      z-index: 9999;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.25s ease;
+    }
+    .wb-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background-color: #173D32;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #E9F2EA;
+      font-size: 28px;
+      font-weight: 700;
+      box-shadow: 0 12px 24px rgba(23, 61, 50, 0.2);
+      margin-bottom: 16px;
+    }
+    .wb-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
+    .wb-sub {
+      font-size: 13px;
+      color: #7C877F;
+      margin-bottom: 18px;
+      max-width: 320px;
+    }
+    .wb-spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid #E9F2EA;
+      border-top-color: #173D32;
+      border-radius: 50%;
+      animation: wb-spin 0.8s linear infinite;
+    }
+    .wb-retry-btn {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      background-color: #173D32;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    @keyframes wb-spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="wb-loader">
+    <div class="wb-badge">₹</div>
+    <div class="wb-title">WhatsMyBudget</div>
+    <div id="wb-status" class="wb-sub">Loading your offline workspace...</div>
+    <div id="wb-spinner" class="wb-spinner"></div>
+    <button id="wb-retry" class="wb-retry-btn" onclick="window.location.reload(true)">
+      Retry
+    </button>
+  </div>
+  <script>
+    (function () {
+      var dismissed = false;
+      function hideLoader() {
+        if (dismissed) return;
+        dismissed = true;
+        var loader = document.getElementById('wb-loader');
+        if (loader) {
+          loader.style.opacity = '0';
+          setTimeout(function () {
+            if (loader.parentNode) loader.parentNode.removeChild(loader);
+          }, 260);
+        }
+      }
+
+      function showLoaderError(msg) {
+        if (dismissed) return;
+        var status = document.getElementById('wb-status');
+        var spinner = document.getElementById('wb-spinner');
+        var retry = document.getElementById('wb-retry');
+        if (status) status.textContent = msg;
+        if (spinner) spinner.style.display = 'none';
+        if (retry) retry.style.display = 'inline-block';
+      }
+
+      window.addEventListener('flutter-first-frame', hideLoader);
+
+      window.addEventListener('error', function (event) {
+        if (!dismissed && event && event.message) {
+          showLoaderError('Startup error: ' + event.message);
+        }
+      });
+
+      window.addEventListener('unhandledrejection', function (event) {
+        if (!dismissed && event && event.reason) {
+          showLoaderError('Startup error: ' + String(event.reason));
+        }
+      });
+
+      // Fallback observer in case flutter-view mounts on hot restart without
+      // dispatching flutter-first-frame on window.
+      var observer = new MutationObserver(function () {
+        if (document.querySelector('flutter-view, flt-glass-pane')) {
+          setTimeout(hideLoader, 300);
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+
+      // Watchdog if bundle or CanvasKit stalls.
+      setTimeout(function () {
+        if (!dismissed && !document.querySelector('flutter-view, flt-glass-pane')) {
+          showLoaderError('Taking longer than expected to load. Check your connection or retry.');
+        }
+      }, 25000);
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
